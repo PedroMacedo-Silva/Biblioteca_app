@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Biblioteca Escolar</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="marca">
+      <span class="selo" aria-hidden="true">BE</span>
+      <div>
+        <p class="escola">Biblioteca Escolar</p>
+        <p class="setor">Atendimento ao leitor</p>
+      </div>
+    </div>
+    <nav class="nav" aria-label="Telas">
+      <button type="button" data-abre="login" aria-current="page">Entrar</button>
+      <button type="button" data-abre="chat">Chat</button>
+      <button type="button" data-abre="preferencias">Preferências</button>
+    </nav>
+    <div class="sessao">
+      <p id="leitor-atual">Ninguém entrou</p>
+      <button type="button" id="sair" hidden>Sair</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="tela-login" class="tela">
+      <div class="miolo">
+        <h1 tabindex="-1">Entrar</h1>
+        <p class="nota">Não há cadastro. Os dois leitores do seed estão no enunciado.</p>
+        <form id="form-login">
+          <label>
+            Usuário
+            <input id="usuario" name="usuario" autocomplete="username" required>
+          </label>
+          <label>
+            Senha
+            <input id="senha" name="senha" type="password" autocomplete="current-password" required>
+          </label>
+          <button type="submit">Entrar</button>
+        </form>
+        <p id="erro-login" class="erro" role="alert" hidden></p>
+      </div>
+    </section>
+
+    <section id="tela-chat" class="tela" hidden>
+      <div class="miolo">
+        <h1 tabindex="-1">Chat</h1>
+        <p class="nota">A mensagem sai com o id de quem entrou.</p>
+        <div id="conversa" class="conversa" aria-live="polite">
+          <p class="vazio">A conversa aparece aqui.</p>
+        </div>
+        <form id="form-chat">
+          <label>
+            Mensagem
+            <textarea id="mensagem" name="mensagem" rows="3" required></textarea>
+          </label>
+          <button type="submit">Enviar</button>
+        </form>
+        <p id="erro-chat" class="erro" role="alert" hidden></p>
+      </div>
+    </section>
+
+    <section id="tela-preferencias" class="tela" hidden>
+      <div class="miolo">
+        <h1 tabindex="-1">Preferências</h1>
+        <p class="nota">tipo é genero ou livro. A lista é a daquele id.</p>
+        <form id="form-carregar">
+          <label>
+            Id do leitor
+            <input id="pref-id" name="id" inputmode="numeric" required>
+          </label>
+          <button type="submit">Carregar</button>
+        </form>
+        <form id="form-item">
+          <label>
+            Tipo
+            <select id="pref-tipo" name="tipo">
+              <option value="genero">genero</option>
+              <option value="livro">livro</option>
+            </select>
+          </label>
+          <label>
+            Valor
+            <input id="pref-valor" name="valor" required>
+          </label>
+          <button type="submit">Adicionar à lista</button>
+        </form>
+        <ul id="pref-lista" class="lista"></ul>
+        <p id="pref-vazio" class="vazio">Nenhuma preferência nesta lista.</p>
+        <button type="button" id="pref-salvar">Salvar</button>
+        <p id="status-preferencias" class="nota" role="status" hidden></p>
+        <p id="erro-preferencias" class="erro" role="alert" hidden></p>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
