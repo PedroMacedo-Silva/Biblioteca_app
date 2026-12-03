@@ -1,4 +1,4 @@
-"""Ambiente da API. Os valores vêm do .env, quando o arquivo existe."""
+"""Ambiente da API carregado do .env da raiz do projeto."""
 
 import os
 from pathlib import Path
@@ -11,6 +11,4 @@ load_dotenv(RAIZ / ".env")
 
 def ler(nome: str, padrao: str = "") -> str:
     valor = os.getenv(nome)
-    if valor is None or valor == "":
-        return padrao
-    return valor
+    return valor if valor else padrao

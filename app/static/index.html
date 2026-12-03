@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Biblioteca Escolar</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/styles.css?v=2">
 </head>
 <body>
   <header class="topo">
@@ -50,7 +50,7 @@
     <section id="tela-chat" class="tela" hidden>
       <div class="miolo">
         <h1 tabindex="-1">Chat</h1>
-        <p class="nota">A mensagem sai com o id de quem entrou.</p>
+        <p class="nota">Enter envia a mensagem; Shift+Enter cria uma nova linha.</p>
         <div id="conversa" class="conversa" aria-live="polite">
           <p class="vazio">A conversa aparece aqui.</p>
         </div>
@@ -68,7 +68,7 @@
     <section id="tela-preferencias" class="tela" hidden>
       <div class="miolo">
         <h1 tabindex="-1">Preferências</h1>
-        <p class="nota">tipo é genero ou livro. A lista é a daquele id.</p>
+        <p class="nota">Escolha um gênero ou informe o título de um livro do acervo.</p>
         <form id="form-carregar">
           <label>
             Id do leitor
@@ -80,13 +80,19 @@
           <label>
             Tipo
             <select id="pref-tipo" name="tipo">
-              <option value="genero">genero</option>
-              <option value="livro">livro</option>
+              <option value="genero">Gênero</option>
+              <option value="livro">Livro</option>
             </select>
           </label>
-          <label>
-            Valor
-            <input id="pref-valor" name="valor" required>
+          <label id="campo-genero" class="campo-preferencia">
+            Gênero
+            <select id="pref-genero" name="genero" required disabled>
+              <option value="">Carregando gêneros...</option>
+            </select>
+          </label>
+          <label id="campo-livro" class="campo-preferencia" hidden>
+            Título do livro
+            <input id="pref-valor" name="valor" disabled>
           </label>
           <button type="submit">Adicionar à lista</button>
         </form>
@@ -99,6 +105,6 @@
     </section>
   </main>
 
-  <script src="/app.js"></script>
+  <script src="/app.js?v=4"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@ O RAG do PDF é o da aula: chunks, embeddings e similaridade de cosseno, com FAI
 
 ## Subir
 
-Na pasta `pacote_aluno`, com Docker e Python 3.11 ou mais novo:
+Na raiz do projeto, com Docker e Python 3.11 ou mais novo:
 
 ```powershell
 docker compose up -d
@@ -14,7 +14,6 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 copy .env.example .env
-uvicorn app.main:app --reload
 ```
 
 Se a política do PowerShell bloquear o `Activate.ps1`:
@@ -23,23 +22,20 @@ Se a política do PowerShell bloquear o `Activate.ps1`:
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
+Preencha o `.env` com as conexões dos bancos, `GEMINI_API_KEY`, `GROQ_API_KEY`, `QDRANT_URL`, `QDRANT_API_KEY` e `LANGSMITH_API_KEY`. Para o PostgreSQL do Compose, o usuário e a senha de exemplo estão no `docker-compose.yml`. As tabelas adicionais são criadas na inicialização; veja `sql/README.md`.
+
+```powershell
+uvicorn app.main:app --reload
+```
+
 Abra http://127.0.0.1:8000
 
 Preencha `LANGSMITH_API_KEY` no `.env` quando for observar um turno. O arquivo `.env` fica na sua máquina.
 
-Se o Postgres subir sem as tabelas, recrie o volume local e suba de novo:
+Se as tabelas iniciais não estiverem presentes, consulte `sql/README.md` antes de alterar dados do banco.
 
-```powershell
-docker compose down -v
-docker compose up -d
-```
+## Funcionalidades
 
-## O que já responde
-
-- `GET /health` devolve `{"status": "ok"}`.
-- As três telas abrem pelo menu: Entrar, Chat, Preferências.
-- Login, chat e preferências chamam as rotas. Enquanto o corpo não existir, a tela mostra `Erro 501: Rota ainda não implementada.`
-
-Para ver esse erro: entre com usuário e senha; no chat, escreva uma mensagem e envie; em preferências, informe um id (1 ou 2), carregue, e use Salvar. Sem sessão, o chat envia `user_id` nulo e a rota também responde 501.
-
-O Mongo sobe sem coleção. As tabelas e os dois leitores estão em `sql/001_schema.sql`. O PDF da biblioteca está em `material/informacoes_biblioteca.pdf`.
+- Login dos leitores do seed e preferências individuais.
+- Chat com consulta ao acervo, informações do PDF e memória no MongoDB.
+- Empréstimos e fila de espera; estruturas adicionais descritas em `sql/README.md`.

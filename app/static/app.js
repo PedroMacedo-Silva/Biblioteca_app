@@ -16,6 +16,73 @@ const prefLista = document.querySelector("#pref-lista");
 const prefVazio = document.querySelector("#pref-vazio");
 
 let itens = [];
+let generosCarregados = false;
+let preferenciasOriginais = null;
+let preferenciasId = null;
+let preferenciasAlteradas = false;
+let carregamentoPreferencias = 0;
+
+function atualizarBotoesPreferencias() {
+  const pronto = preferenciasOriginais !== null && preferenciasId === document.querySelector("#pref-id").value.trim();
+  document.querySelector("#form-item button[type=submit]").disabled = !pronto;
+  document.querySelector("#pref-salvar").disabled = !pronto;
+}
+
+async function carregarPreferencias(id) {
+  const sequencia = ++carregamentoPreferencias;
+  preferenciasOriginais = null;
+  preferenciasId = null;
+  atualizarBotoesPreferencias();
+  limparErro("#erro-preferencias");
+  mostrarStatus("Carregando preferências...");
+  try {
+    const corpo = await chamar(`/leitores/${encodeURIComponent(id)}/preferencias`);
+    if (sequencia !== carregamentoPreferencias || id !== document.querySelector("#pref-id").value.trim()) return;
+    if (!corpo || !Array.isArray(corpo.preferencias)) throw new Error("A rota não devolveu a lista de preferências.");
+    itens = corpo.preferencias.map(({tipo, valor}) => ({tipo, valor}));
+    preferenciasOriginais = itens.map((item) => ({...item}));
+    preferenciasId = id;
+    preferenciasAlteradas = false;
+    desenharItens();
+    mostrarStatus("Preferências carregadas.");
+  } catch (erro) {
+    if (sequencia !== carregamentoPreferencias) return;
+    itens = [];
+    desenharItens();
+    mostrarStatus("");
+    mostrarErro("#erro-preferencias", erro.message || "Falha ao carregar preferências.");
+  } finally {
+    if (sequencia === carregamentoPreferencias) atualizarBotoesPreferencias();
+  }
+}
+
+function atualizarCampoPreferencia() {
+  const ehGenero = document.querySelector("#pref-tipo").value === "genero";
+  document.querySelector("#campo-genero").hidden = !ehGenero;
+  document.querySelector("#campo-livro").hidden = ehGenero;
+  const genero = document.querySelector("#pref-genero");
+  const livro = document.querySelector("#pref-valor");
+  genero.disabled = !ehGenero || !generosCarregados;
+  genero.required = ehGenero;
+  livro.disabled = ehGenero;
+  livro.required = !ehGenero;
+}
+
+async function carregarGeneros() {
+  if (generosCarregados) return;
+  const campo = document.querySelector("#pref-genero");
+  try {
+    const corpo = await chamar("/acervo/generos");
+    if (!Array.isArray(corpo.generos)) throw new Error("Resposta inválida do catálogo.");
+    campo.replaceChildren(new Option("Selecione um gênero", ""));
+    corpo.generos.forEach((genero) => campo.add(new Option(genero, genero)));
+    generosCarregados = true;
+    atualizarCampoPreferencia();
+  } catch (_erro) {
+    campo.replaceChildren(new Option("Não foi possível carregar os gêneros", ""));
+    mostrarErro("#erro-preferencias", "Não foi possível carregar os gêneros do acervo. Abra a tela de preferências novamente para tentar de novo.");
+  }
+}
 
 function leitor() {
   try {
@@ -26,6 +93,13 @@ function leitor() {
 }
 
 function guardarLeitor(dados) {
+  carregamentoPreferencias++;
+  itens = [];
+  preferenciasOriginais = null;
+  preferenciasId = null;
+  preferenciasAlteradas = false;
+  desenharItens();
+  atualizarBotoesPreferencias();
   sessionStorage.setItem(CHAVE, JSON.stringify(dados));
   pintarSessao();
 }
@@ -44,6 +118,14 @@ function pintarSessao() {
 }
 
 function mostrar(nome) {
+  if (nome === "preferencias") {
+    carregarGeneros();
+    const atual = leitor();
+    if (atual && !preferenciasAlteradas) {
+      document.querySelector("#pref-id").value = atual.id;
+      carregarPreferencias(String(atual.id));
+    }
+  }
   for (const [chave, secao] of Object.entries(telas)) {
     secao.hidden = chave !== nome;
   }
@@ -109,6 +191,7 @@ function desenharItens() {
     remover.textContent = "Remover";
     remover.addEventListener("click", () => {
       itens.splice(indice, 1);
+      preferenciasAlteradas = true;
       desenharItens();
     });
     li.append(texto, remover);
@@ -130,8 +213,16 @@ botoes.forEach((botao) => {
   botao.addEventListener("click", () => mostrar(botao.dataset.abre));
 });
 
-botaoSair.addEventListener("click", () => {
+botaoSair.addEventListener("click", async () => {
+  await fetch("/logout", { method: "POST" });
   sessionStorage.removeItem(CHAVE);
+  carregamentoPreferencias++;
+  itens = [];
+  preferenciasOriginais = null;
+  preferenciasId = null;
+  preferenciasAlteradas = false;
+  desenharItens();
+  atualizarBotoesPreferencias();
   pintarSessao();
   mostrar("login");
 });
@@ -163,6 +254,14 @@ document.querySelector("#form-login").addEventListener("submit", async (evento) 
     mostrarErro("#erro-login", erro.message || "Falha ao chamar POST /login.");
   } finally {
     botao.disabled = false;
+  }
+});
+
+document.querySelector("#mensagem").addEventListener("keydown", (evento) => {
+  if (evento.key === "Enter" && !evento.shiftKey && !evento.isComposing && !evento.repeat) {
+    evento.preventDefault();
+    const form = document.querySelector("#form-chat");
+    if (!form.querySelector('button[type="submit"]').disabled && evento.target.value.trim()) form.requestSubmit();
   }
 });
 
@@ -202,35 +301,22 @@ document.querySelector("#form-carregar").addEventListener("submit", async (event
   limparErro("#erro-preferencias");
   mostrarStatus("");
   const id = document.querySelector("#pref-id").value.trim();
-  const botao = evento.target.querySelector("button");
-  botao.disabled = true;
-  try {
-    const corpo = await chamar(`/leitores/${encodeURIComponent(id)}/preferencias`);
-    if (!corpo || !Array.isArray(corpo.preferencias)) {
-      mostrarErro("#erro-preferencias", "A rota não devolveu a lista preferencias.");
-      return;
-    }
-    itens = corpo.preferencias.map((item) => ({
-      tipo: item.tipo,
-      valor: item.valor,
-    }));
-    desenharItens();
-  } catch (erro) {
-    mostrarErro("#erro-preferencias", erro.message || "Falha ao chamar GET /leitores/{id}/preferencias.");
-  } finally {
-    botao.disabled = false;
-  }
+  await carregarPreferencias(id);
 });
 
 document.querySelector("#form-item").addEventListener("submit", (evento) => {
   evento.preventDefault();
   limparErro("#erro-preferencias");
   const tipo = document.querySelector("#pref-tipo").value;
-  const valor = document.querySelector("#pref-valor").value.trim();
+  const campo = document.querySelector(tipo === "genero" ? "#pref-genero" : "#pref-valor");
+  const valor = campo.value.trim();
   if (!valor) return;
   const repetido = itens.some((item) => item.tipo === tipo && item.valor === valor);
-  if (!repetido) itens.push({ tipo, valor });
-  document.querySelector("#pref-valor").value = "";
+  if (!repetido) {
+    itens.push({ tipo, valor });
+    preferenciasAlteradas = true;
+  }
+  campo.value = "";
   desenharItens();
 });
 
@@ -248,20 +334,41 @@ document.querySelector("#pref-salvar").addEventListener("click", async () => {
     mostrarErro("#erro-preferencias", "Informe o id do leitor.");
     return;
   }
+  if (preferenciasOriginais === null || preferenciasId !== id) {
+    mostrarErro("#erro-preferencias", "Carregue as preferências do leitor antes de salvar.");
+    return;
+  }
   const botao = document.querySelector("#pref-salvar");
   botao.disabled = true;
   try {
-    await chamar(`/leitores/${encodeURIComponent(id)}/preferencias`, {
+    const resposta = await chamar(`/leitores/${encodeURIComponent(id)}/preferencias`, {
       method: "PUT",
-      body: JSON.stringify({ preferencias: itens }),
+      body: JSON.stringify({ preferencias: itens, preferencias_originais: preferenciasOriginais }),
     });
+    if (document.querySelector("#pref-id").value.trim() !== id || preferenciasId !== id) return;
+    itens = resposta.preferencias.map((item) => ({...item}));
+    preferenciasOriginais = itens.map((item) => ({...item}));
+    preferenciasAlteradas = false;
+    desenharItens();
     mostrarStatus("Preferências gravadas.");
   } catch (erro) {
     mostrarErro("#erro-preferencias", erro.message || "Falha ao chamar PUT /leitores/{id}/preferencias.");
   } finally {
-    botao.disabled = false;
+    atualizarBotoesPreferencias();
   }
 });
 
 pintarSessao();
 desenharItens();
+document.querySelector("#pref-id").addEventListener("input", () => {
+  carregamentoPreferencias++;
+  preferenciasOriginais = null;
+  preferenciasId = null;
+  preferenciasAlteradas = false;
+  itens = [];
+  desenharItens();
+  atualizarBotoesPreferencias();
+});
+atualizarBotoesPreferencias();
+document.querySelector("#pref-tipo").addEventListener("change", atualizarCampoPreferencia);
+atualizarCampoPreferencia();
